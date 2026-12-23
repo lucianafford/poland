@@ -480,7 +480,7 @@
         <span><i class="dot" style="background:#e4aa20"></i> Guidebook archive</span>
         <span><i class="route-line"></i> Rail trip corridor · schematic</span>
       </div>
-      <p class="small muted" style="margin-top:10px">Select a day to isolate its itinerary pins. Enable the archive layer to browse all 1,313 guidebook features. Open any pin or directory entry in Google Maps. The rail corridor is schematic, not turn-by-turn routing. Map tiles: Wikimedia Maps · © OpenStreetMap contributors.</p>
+      <p class="small muted" style="margin-top:10px">Select a day to isolate its itinerary pins. Enable the archive layer to browse all 1,313 guidebook features. Open any pin or directory entry in Google Maps. The rail corridor is schematic, not turn-by-turn routing. Public Esri street tiles; full attribution is in the map control.</p>
     </article>
   </section>
 
@@ -1237,9 +1237,9 @@ function renderGuideDirectory(reset = true) {
 }
 
 // =========================================================================
-// MAP  (key-free Wikimedia OSM tiles; archive pins draw on canvas)
+// MAP  (public Esri street tiles; archive pins draw on canvas)
 // =========================================================================
-const TILE_URL = 'https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}.png';
+const TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
 const ROUTE = [
   [52.2297, 21.0122], // Warsaw
   [50.0647, 19.9450], // Kraków
@@ -1259,7 +1259,7 @@ function ensureMap() {
   if (map) return;
   map = L.map('map', { scrollWheelZoom: false, attributionControl: true });
   L.tileLayer(TILE_URL, {
-    attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Tiles <a href="https://maps.wikimedia.org/">Wikimedia Maps</a>',
+    attribution: '<a href="https://goto.arcgisonline.com/maps/World_Street_Map">Esri World Street Map</a> · Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, and the GIS User Community',
     maxZoom: 19
   }).addTo(map);
   routeLayer = L.layerGroup().addTo(map);
