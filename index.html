@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Poland 2027 · Trip Planner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A5%9F%3C/text%3E%3C/svg%3E">
 <script>
   (function () {
     var t = null;
@@ -233,12 +234,13 @@
   .route-line { display: inline-block; width: 22px; height: 0; border-top: 2px dashed var(--accent); }
   .map-resources { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .map-resources a { font-size: 13px; font-weight: 600; }
+  .map-layers { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 12px; }
   .leaflet-container { font-family: var(--sans); }
   #map.map-dark .leaflet-tile-pane { filter: invert(.9) hue-rotate(180deg) brightness(.86) contrast(.92); }
 
-  details.guide-directory { margin-top: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
-  details.guide-directory > summary { padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; font-weight: 700; }
-  details.guide-directory[open] > summary { border-bottom: 1px solid var(--line); }
+  details.guide-directory, details.guidebooks-panel { margin-top: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+  details.guide-directory > summary, details.guidebooks-panel > summary { padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; font-weight: 700; }
+  details.guide-directory[open] > summary, details.guidebooks-panel[open] > summary { border-bottom: 1px solid var(--line); }
   .guide-body { padding: 16px; display: grid; gap: 14px; }
   .guide-filters { display: grid; grid-template-columns: 2fr repeat(3, minmax(130px, 1fr)); gap: 10px; }
   .guide-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
@@ -247,7 +249,11 @@
   .guide-entry .meta { color: var(--muted); font-size: 12px; }
   .guide-entry .desc { color: var(--muted); font-size: 12px; }
   .guide-entry .links { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; font-weight: 600; }
-  #guide-more { justify-self: center; }
+  .guide-pagination { display: flex; justify-content: center; align-items: center; gap: 12px; }
+  .guide-pagination button { min-width: 100px; }
+  .guide-pagination .label { min-width: 110px; text-align: center; }
+  .pick-check { display: inline-flex; gap: 6px; align-items: center; color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .pick-check input { width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: var(--accent); }
 
   /* ---------- Logistics ---------- */
   .logi { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
@@ -353,8 +359,8 @@
 
         <article class="card">
           <div class="card-head">
-            <h2>Shortlist</h2>
-            <button class="btn sm ghost" data-view-link="library">All places →</button>
+            <h2>Trip picks</h2>
+            <span style="display:flex;align-items:center;gap:8px"><span class="label" id="shortlist-count"></span><button class="btn sm ghost" data-view-link="library">All places →</button></span>
           </div>
           <div class="chips" id="shortlist-chips"></div>
         </article>
@@ -400,44 +406,53 @@
   <section class="view" id="view-library">
     <article class="card">
       <div class="card-head">
-        <h2>Researched places</h2>
-        <span class="label" id="lib-count"></span>
+        <h2>Places</h2>
+        <span class="label" id="guide-picked-count"></span>
       </div>
-      <p class="small muted" style="margin-bottom:14px">Compiled from the project KMZ pins, the Zakopane and Tatras notes, the Warsaw and Kraków guides, and the itinerary document. Shortlist anything, or add it straight to a day.</p>
-      <div class="filters" style="margin-bottom:16px">
-        <div class="field"><label for="lib-q">Search</label><input id="lib-q" type="search" placeholder="Wawel, pierogi, Chopin, oscypek"></div>
-        <div class="field"><label for="lib-city">Destination</label>
-          <select id="lib-city">
-            <option value="All">All</option><option>Warsaw</option><option>Kraków</option><option>Zakopane</option>
-          </select></div>
-        <div class="field"><label for="lib-cat">Category</label>
-          <select id="lib-cat">
-            <option value="All">All</option>
-            <option value="Sightseeing">Sightseeing &amp; museums</option>
-            <option value="Food">Food &amp; milk bars</option>
-            <option value="Cafe">Cafés &amp; bakeries</option>
-            <option value="Nightlife">Bars &amp; music</option>
-            <option value="Accommodation">Accommodation</option>
-            <option value="Transport">Transport</option>
-          </select></div>
-        <div class="field"><label for="lib-status">Status</label>
-          <select id="lib-status">
-            <option value="All">All</option><option value="Shortlisted">Shortlisted</option><option value="Scheduled">On itinerary</option>
-          </select></div>
-      </div>
-      <div class="places" id="places"></div>
-      <details class="guide-directory" id="guide-directory">
-        <summary><span>Full guidebook directory</span><span class="label" id="guide-count">1,313 features · 8 categories</span></summary>
+      <details class="guide-directory" id="guide-directory" open>
+        <summary><span>Online Picks · complete map directory</span><span class="label" id="guide-count">1,313 map pins · 8 categories</span></summary>
         <div class="guide-body">
-          <p class="small muted">Search the complete waypoint inventory from six source maps. Entries retain their source folder, feature ID, match status, coordinate, and a short guidebook note where available. Results are paged to keep this single-file planner quick.</p>
+          <p class="small muted">All 1,313 pins imported from six online map collections. These are source-map picks, not personally researched or verified. Search tolerates small spelling errors; check the source record before relying on details.</p>
           <div class="guide-filters">
-            <div class="field"><label for="guide-q">Search all entries</label><input id="guide-q" type="search" placeholder="Name, district, source text, or feature ID"></div>
+            <div class="field"><label for="guide-q">Fuzzy search all picks</label><input id="guide-q" type="search" placeholder="Name, district, category, source or ID"></div>
             <div class="field"><label for="guide-city">Destination</label><select id="guide-city"><option value="All">All destinations</option></select></div>
             <div class="field"><label for="guide-category">Category</label><select id="guide-category"><option value="All">All categories</option></select></div>
             <div class="field"><label for="guide-source">Source map</label><select id="guide-source"><option value="All">All source maps</option></select></div>
           </div>
           <div class="places guide-results" id="guide-results"></div>
-          <button class="btn" id="guide-more" type="button" hidden>Load more entries</button>
+          <nav class="guide-pagination" aria-label="Online Picks pages">
+            <button class="btn" id="guide-prev" type="button">Previous</button>
+            <span class="label" id="guide-page-label" aria-live="polite"></span>
+            <button class="btn" id="guide-next" type="button">Next</button>
+          </nav>
+        </div>
+      </details>
+      <details class="guidebooks-panel" id="guidebook-places">
+        <summary><span>Guidebooks · curated entries</span><span class="label" id="lib-count"></span></summary>
+        <div class="guide-body">
+          <p class="small muted">The compact guidebook and itinerary set. Planned entries are not a claim that a place has been visited or independently verified.</p>
+          <div class="filters" style="margin-bottom:16px">
+            <div class="field"><label for="lib-q">Search guidebook entries</label><input id="lib-q" type="search" placeholder="Wawel, pierogi, Chopin, oscypek"></div>
+            <div class="field"><label for="lib-city">Destination</label>
+              <select id="lib-city">
+                <option value="All">All</option><option>Warsaw</option><option>Kraków</option><option>Zakopane</option>
+              </select></div>
+            <div class="field"><label for="lib-cat">Category</label>
+              <select id="lib-cat">
+                <option value="All">All</option>
+                <option value="Sightseeing">Sightseeing &amp; museums</option>
+                <option value="Food">Food &amp; milk bars</option>
+                <option value="Cafe">Cafés &amp; bakeries</option>
+                <option value="Nightlife">Bars &amp; music</option>
+                <option value="Accommodation">Accommodation</option>
+                <option value="Transport">Transport</option>
+              </select></div>
+            <div class="field"><label for="lib-status">Status</label>
+              <select id="lib-status">
+                <option value="All">All</option><option value="Shortlisted">Picked for trip</option><option value="Scheduled">In itinerary</option>
+              </select></div>
+          </div>
+          <div class="places" id="places"></div>
         </div>
       </details>
     </article>
@@ -449,9 +464,9 @@
       <div class="card-head">
         <h2>Route &amp; places</h2>
         <div class="map-resources">
-          <a href="Transcriptions/Geographical_Reference/Poland_Complete_Guidebook.kmz" download="Poland_Complete_Guidebook.kmz">Download guidebook KMZ · 1,313 pins</a>
-          <a href="Transcriptions/Geographical_Reference/Poland_Travel_Index.md" target="_blank" rel="noopener">Browse feature index</a>
-          <a href="Transcriptions/Geographical_Reference/Poland_Geographical_Reference.md" target="_blank" rel="noopener">Open geographical reference</a>
+          <a href="../../Transcriptions/Geographical_Reference/Poland_Complete_Guidebook.kmz" download="Poland_Complete_Guidebook.kmz">Download source-map KMZ · 1,313 pins</a>
+          <a href="../../Transcriptions/Geographical_Reference/Poland_Travel_Index.md" target="_blank" rel="noopener">Browse feature index</a>
+          <a href="../../Transcriptions/Geographical_Reference/Poland_Geographical_Reference.md" target="_blank" rel="noopener">Open geographical reference</a>
         </div>
       </div>
       <div class="map-controls">
@@ -462,25 +477,25 @@
             <option value="Kraków">Kraków</option>
             <option value="Zakopane">Zakopane &amp; Tatras</option>
           </select></div>
-        <div class="field"><label for="map-filter">Show</label>
+        <div class="field"><label for="map-filter">Itinerary day</label>
           <select id="map-filter">
-            <option value="All">All researched places</option>
-            <option value="Planned">Shortlisted &amp; on itinerary</option>
-            <option value="Scheduled">On itinerary only</option>
+            <option value="All">All days</option>
             <optgroup label="This itinerary day" id="map-day-options"></optgroup>
           </select></div>
         <button class="btn" data-act="fit">Fit view</button>
       </div>
-      <label class="checkrow" style="margin:0 0 12px"><input id="map-guidebook-toggle" type="checkbox"> Show all 1,313 guidebook pins (canvas layer)</label>
+      <div class="map-layers" aria-label="Map layers">
+        <label class="checkrow"><input id="map-guidebooks-toggle" type="checkbox" checked> Guidebooks · <span id="guidebook-pin-count"></span></label>
+        <label class="checkrow"><input id="map-online-toggle" type="checkbox"> Online Picks · all 1,313 source pins</label>
+      </div>
       <div id="map"></div>
       <div class="legend">
-        <span><i class="dot" style="background:var(--accent)"></i> On itinerary</span>
-        <span><i class="dot" style="background:var(--gold)"></i> Shortlisted</span>
-        <span><i class="dot" style="background:var(--muted)"></i> Researched</span>
-        <span><i class="dot" style="background:#e4aa20"></i> Guidebook archive</span>
+        <span><i class="dot" style="background:var(--accent)"></i> Guidebooks</span>
+        <span><i class="dot" style="background:#6da9ba"></i> Online Picks</span>
+        <span><i class="dot" style="background:#e4aa20"></i> Picked for trip</span>
         <span><i class="route-line"></i> Rail trip corridor · schematic</span>
       </div>
-      <p class="small muted" style="margin-top:10px">Select a day to isolate its itinerary pins. Enable the archive layer to browse all 1,313 guidebook features. Open any pin or directory entry in Google Maps. The rail corridor is schematic, not turn-by-turn routing. Public Esri street tiles; full attribution is in the map control.</p>
+      <p class="small muted" style="margin-top:10px">Picked Online Picks always appear on the map. Turn on the full Online Picks layer to browse every imported source pin. No pin is marked researched or visited. Open any pin or directory entry in Google Maps. Public Esri street tiles; full attribution is in the map control.</p>
     </article>
   </section>
 
@@ -543,11 +558,61 @@
 const GUIDE_CITIES = ['Warsaw', 'Kraków', 'Zakopane'];
 const GUIDE_CATEGORIES = ['Accommodation', 'Attractions and sightseeing', 'Bars and nightlife', 'Cafés, bakeries and desserts', 'Other places', 'Public transport and connections', 'Restaurants and food', 'Shopping and markets'];
 const GUIDE_SOURCES = ['Gastrolokalizacje.kmz', 'Visit Kraków Map.kmz', 'Visit Kraków Zakopane Map.kmz', 'Wander Onwards Warsaw, Poland Guide.kmz', 'Warsaw (Warszawa)..kmz', 'Warsaw Visit Map.kmz'];
-let guidebookFeatures = null, guideSearchIndex = null, guideMatches = [], guideLimit = 60;
+let guidebookFeatures = null, guideFeatureById = null, guideSearchIndex = null, guideMatches = [], guidePage = 1;
+const GUIDE_PAGE_SIZE = 60;
 
 function getGuidebookFeatures() {
-  if (!guidebookFeatures) guidebookFeatures = JSON.parse($('#guidebook-data').textContent);
+  if (!guidebookFeatures) {
+    guidebookFeatures = JSON.parse($('#guidebook-data').textContent);
+    guideFeatureById = new Map(guidebookFeatures.map(feature => [feature[0], feature]));
+  }
   return guidebookFeatures;
+}
+
+function updateGuidePickCount() {
+  const count = appState.shortlist.filter(id => /^F\d{6}$/.test(id)).length;
+  const el = $('#guide-picked-count');
+  if (el) el.textContent = `${count} Online Picks selected · synced to map`;
+}
+
+function normalizeGuideSearch(text) {
+  return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function editDistanceAtMost(a, b, limit) {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    let min = i;
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(row[j - 1] + 1, prev[j] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      min = Math.min(min, row[j]);
+    }
+    if (min > limit) return limit + 1;
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+function guideSearchScore(query, words) {
+  let score = 0;
+  for (const term of query) {
+    const limit = term.length >= 6 ? 2 : 1;
+    let best = 0;
+    for (const word of words) {
+      if (word === term) { best = 100; break; }
+      if (word.startsWith(term)) best = Math.max(best, 85);
+      else if (word.includes(term)) best = Math.max(best, 75);
+      else if (term.length >= 3) {
+        const distance = editDistanceAtMost(term, word, limit);
+        if (distance <= limit) best = Math.max(best, 60 - distance * 10);
+      }
+    }
+    if (!best) return -1;
+    score += best;
+  }
+  return score;
 }
 
 const RESEARCH_PLACES = [
@@ -922,11 +987,19 @@ function renderOverview() {
     <div><span>Total estimate</span><b>${m.totalEst.toLocaleString()} zł · ~${Math.round(m.totalEst / 7)} zł/day</b></div>`;
   renderBudget(m);
 
-  // Shortlist chips
-  const short = RESEARCH_PLACES.filter(p => appState.shortlist.includes(p.id));
-  $('#shortlist-chips').innerHTML = short.length
-    ? short.map(p => `<span class="chip acc">${esc(p.city)} · ${esc(p.name)}</span>`).join('')
-    : '<span class="muted small">Nothing shortlisted yet.</span>';
+  // Keep the overview useful when picks include imported Online Picks.
+  const onlineIds = appState.shortlist.filter(id => /^F\d{6}$/.test(id));
+  const onlineIdSet = new Set(onlineIds);
+  const onlinePicks = onlineIds.length ? getGuidebookFeatures().filter(feature => onlineIdSet.has(feature[0])) : [];
+  const selectedPlaces = [
+    ...RESEARCH_PLACES.filter(place => appState.shortlist.includes(place.id)).map(place => `${place.city} · ${place.name}`),
+    ...onlinePicks.map(feature => `${GUIDE_CITIES[feature[2]]} · ${feature[1]}`)
+  ];
+  $('#shortlist-count').textContent = `${selectedPlaces.length} picked`;
+  $('#shortlist-chips').innerHTML = selectedPlaces.length
+    ? `${selectedPlaces.slice(0, 16).map(name => `<span class="chip acc">${esc(name)}</span>`).join('')}${selectedPlaces.length > 16 ? `<span class="chip">+${selectedPlaces.length - 16} more</span>` : ''}`
+    : '<span class="muted small">Nothing picked yet.</span>';
+  updateGuidePickCount();
 
   // Tasks
   $('#tasks-count').textContent = `${m.doneTasks}/${m.totalTasks} done`;
@@ -1157,13 +1230,14 @@ function renderPlaces() {
   });
 
   $('#lib-count').textContent = `${list.length} of ${RESEARCH_PLACES.length}`;
+  updateGuidePickCount();
   $('#places').innerHTML = list.length ? list.map(p => {
     const short = appState.shortlist.includes(p.id);
     return `
       <article class="place">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
           <div class="chips"><span class="chip acc">${esc(p.city)}</span><span class="chip">${esc(p.cat)}</span>${sched.has(p.id) ? '<span class="chip ok">On itinerary</span>' : ''}</div>
-          <button class="btn sm ghost" data-act="short" data-id="${p.id}" aria-label="Toggle shortlist">${short ? '<span class="star">★</span> Shortlisted' : '☆ Shortlist'}</button>
+          <button class="btn sm ghost" data-act="short" data-id="${p.id}" aria-label="${short ? 'Remove from trip picks' : 'Pick for trip'}">${short ? '<span class="star">★</span> Picked' : '☆ Pick for trip'}</button>
         </div>
         <h3>${esc(p.name)}</h3>
         <p class="desc">${esc(p.desc)}</p>
@@ -1183,11 +1257,11 @@ function renderPlaces() {
 
 function guideFeatureRef(feature) {
   const destinationFile = feature[2] === 1 ? 'Krakow' : feature[2] === 2 ? 'Zakopane' : 'Warsaw';
-  return `Transcriptions/Geographical_Reference/Destinations/${destinationFile}.md#${feature[0].toLowerCase()}`;
+  return `../../Transcriptions/Geographical_Reference/Destinations/${destinationFile}.md#${feature[0].toLowerCase()}`;
 }
 
 function initGuideDirectory() {
-  if (guideSearchIndex) return;
+  if (guideSearchIndex) { renderGuideDirectory(); return; }
   const features = getGuidebookFeatures();
   const addOptions = (select, values, counts) => {
     select.insertAdjacentHTML('beforeend', values.map((value, i) =>
@@ -1201,39 +1275,54 @@ function initGuideDirectory() {
   addOptions($('#guide-city'), GUIDE_CITIES, countAt(2));
   addOptions($('#guide-category'), GUIDE_CATEGORIES, countAt(3));
   addOptions($('#guide-source'), GUIDE_SOURCES, countAt(7));
-  guideSearchIndex = features.map(feature => [feature[0], feature[1], GUIDE_CITIES[feature[2]], GUIDE_CATEGORIES[feature[3]], feature[4], GUIDE_SOURCES[feature[7]], feature[8], feature[9]].join(' ').toLowerCase());
+  guideSearchIndex = features.map(feature => ({
+    name: normalizeGuideSearch(feature[1]).split(' '),
+    all: normalizeGuideSearch([
+      feature[0], feature[1], GUIDE_CITIES[feature[2]], GUIDE_CATEGORIES[feature[3]],
+      feature[4], GUIDE_SOURCES[feature[7]], feature[8], feature[9]
+    ].join(' ')).split(' ')
+  }));
   renderGuideDirectory();
 }
 
 function renderGuideDirectory(reset = true) {
-  if (reset) guideLimit = 60;
+  if (reset) guidePage = 1;
   const features = getGuidebookFeatures();
-  const query = $('#guide-q').value.trim().toLowerCase();
+  const query = normalizeGuideSearch($('#guide-q').value).split(' ').filter(Boolean);
   const city = $('#guide-city').value, category = $('#guide-category').value, source = $('#guide-source').value;
-  guideMatches = [];
+  const matches = [];
   features.forEach((feature, index) => {
     if (city !== 'All' && String(feature[2]) !== city) return;
     if (category !== 'All' && String(feature[3]) !== category) return;
     if (source !== 'All' && String(feature[7]) !== source) return;
-    if (query && !guideSearchIndex[index].includes(query)) return;
-    guideMatches.push(feature);
+    const indexEntry = guideSearchIndex[index];
+    const score = query.length ? guideSearchScore(query, indexEntry.all) : 0;
+    if (score < 0) return;
+    const nameScore = query.length ? guideSearchScore(query, indexEntry.name) : -1;
+    matches.push({ feature, score: score + (nameScore < 0 ? 0 : nameScore + query.length * 100) });
   });
+  if (query.length) matches.sort((a, b) => b.score - a.score || a.feature[1].localeCompare(b.feature[1]));
+  guideMatches = matches.map(match => match.feature);
 
-  $('#guide-count').textContent = `${guideMatches.length.toLocaleString()} matching features · ${GUIDE_CATEGORIES.length} categories · ${GUIDE_SOURCES.length} source maps`;
-  $('#guide-results').innerHTML = guideMatches.slice(0, guideLimit).map(feature => {
+  const pageCount = Math.max(1, Math.ceil(guideMatches.length / GUIDE_PAGE_SIZE));
+  guidePage = Math.min(guidePage, pageCount);
+  const start = (guidePage - 1) * GUIDE_PAGE_SIZE;
+  const end = Math.min(start + GUIDE_PAGE_SIZE, guideMatches.length);
+  $('#guide-count').textContent = `${guideMatches.length.toLocaleString()} matching Online Picks · ${GUIDE_CATEGORIES.length} categories`;
+  $('#guide-results').innerHTML = guideMatches.slice(start, end).map(feature => {
     const [id, name, cityIndex, categoryIndex, folder, lat, lng, sourceIndex, status, description] = feature;
     const maps = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
     return `<article class="guide-entry">
       <div class="chips"><span class="chip acc">${esc(GUIDE_CITIES[cityIndex])}</span><span class="chip">${esc(GUIDE_CATEGORIES[categoryIndex])}</span></div>
       <h3>${esc(name)}</h3>
-      <div class="meta">${esc(id)} · ${lat.toFixed(5)}, ${lng.toFixed(5)} · ${esc(folder || 'Unfiled')} · ${esc(GUIDE_SOURCES[sourceIndex])} · ${esc(status)}</div>
+      <div class="meta">${esc(id)} · ${lat.toFixed(5)}, ${lng.toFixed(5)} · ${esc(folder || 'Unfiled')} · ${esc(GUIDE_SOURCES[sourceIndex])} · transcription match: ${esc(status)}</div>
       ${description ? `<p class="desc">${esc(description)}</p>` : ''}
-      <div class="links"><a href="${maps}" target="_blank" rel="noopener">Google Maps ↗</a><button class="link-btn" data-act="guide-map" data-id="${esc(id)}">Focus on planner map</button><a href="${guideFeatureRef(feature)}" target="_blank" rel="noopener">Source record ↗</a></div>
+      <div class="links"><label class="pick-check"><input type="checkbox" data-act="short" data-id="${esc(id)}" ${appState.shortlist.includes(id) ? 'checked' : ''}><span>${appState.shortlist.includes(id) ? 'Picked for trip' : 'Pick for trip'}</span></label><a href="${maps}" target="_blank" rel="noopener">Google Maps ↗</a><button class="link-btn" data-act="guide-map" data-id="${esc(id)}">Focus on map</button><a href="${guideFeatureRef(feature)}" target="_blank" rel="noopener">Source record ↗</a></div>
     </article>`;
-  }).join('') || '<p class="muted small">No guidebook entries match these filters.</p>';
-  const remaining = guideMatches.length - guideLimit;
-  $('#guide-more').hidden = remaining <= 0;
-  $('#guide-more').textContent = `Load ${Math.min(60, remaining).toLocaleString()} more entries`;
+  }).join('') || '<p class="muted small">No Online Picks match those filters. Try a shorter or alternate spelling.</p>';
+  $('#guide-page-label').textContent = `Page ${guidePage} of ${pageCount}`;
+  $('#guide-prev').disabled = guidePage <= 1;
+  $('#guide-next').disabled = guidePage >= pageCount;
 }
 
 // =========================================================================
@@ -1274,25 +1363,29 @@ function swapTiles() {
   if (map) map.getContainer().classList.toggle('map-dark', isDark());
 }
 
-function renderGuidebookPins(selectedDay, scope) {
+function renderOnlinePickPins(selectedDay, scope) {
   guideLayer.clearLayers();
   guideMarkersById = new Map();
-  if (!$('#map-guidebook-toggle').checked) return;
+  const picked = new Set(appState.shortlist.filter(id => /^F\d{6}$/.test(id)));
+  const showAll = $('#map-online-toggle').checked;
+  if (!showAll && !picked.size) return;
 
   const dayCities = selectedDay ? GUIDE_CITIES.filter(city => selectedDay.destination.includes(city)) : null;
   getGuidebookFeatures().forEach(feature => {
     const [id, name, cityIndex, categoryIndex, folder, lat, lng, sourceIndex, status, description] = feature;
     const city = GUIDE_CITIES[cityIndex];
+    const isPicked = picked.has(id);
+    if (!showAll && !isPicked) return;
     if (scope !== 'poland' && city !== scope) return;
     if (dayCities && !dayCities.includes(city)) return;
     const maps = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
     const marker = L.circleMarker([lat, lng], {
-      renderer: guideRenderer, radius: 3, color: '#173c4a', weight: 1,
-      fillColor: '#e4aa20', fillOpacity: 0.82
+      renderer: guideRenderer, radius: isPicked ? 5 : 3, color: isPicked ? '#714b00' : '#315c68', weight: 1,
+      fillColor: isPicked ? '#e4aa20' : '#6da9ba', fillOpacity: isPicked ? 0.95 : 0.72
     }).bindPopup(`<div style="font-family:Plus Jakarta Sans,sans-serif;min-width:190px;max-width:280px">
       <strong>${esc(name)}</strong><br><span>${esc(city)} · ${esc(GUIDE_CATEGORIES[categoryIndex])}</span>
       <p style="margin:6px 0">${esc(description || folder)}</p>
-      <small>${esc(id)} · ${esc(GUIDE_SOURCES[sourceIndex])} · ${esc(status)}</small><br>
+      <small>${esc(id)} · ${esc(GUIDE_SOURCES[sourceIndex])} · source match: ${esc(status)}${isPicked ? ' · picked for trip' : ''}</small><br>
       <a href="${maps}" target="_blank" rel="noopener">Open in Google Maps ↗</a>
     </div>`).addTo(guideLayer);
     guideMarkersById.set(id, marker);
@@ -1307,8 +1400,7 @@ function renderMap(fit = true) {
   const dayPlaceIds = selectedDay
     ? new Set(selectedDay.activities.filter(a => a.status !== 'cancelled').map(a => a.placeId).filter(Boolean))
     : null;
-  const sched = scheduledIds();
-  const colAccent = cssVar('--accent'), colGold = cssVar('--gold'), colMuted = cssVar('--muted');
+  const colAccent = cssVar('--accent'), colGold = cssVar('--gold');
   const colText = cssVar('--text');
 
   routeLayer.clearLayers();
@@ -1319,31 +1411,26 @@ function renderMap(fit = true) {
   }
 
   const pinned = [];
-  RESEARCH_PLACES.forEach(p => {
+  if ($('#map-guidebooks-toggle').checked) RESEARCH_PLACES.forEach(p => {
     if (scope !== 'poland' && p.city !== scope) return;
     if (dayPlaceIds && !dayPlaceIds.has(p.id)) return;
-    const isSched = sched.has(p.id);
-    const isShort = appState.shortlist.includes(p.id);
-    if (filter === 'Scheduled' && !isSched) return;
-    if (filter === 'Planned' && !isSched && !isShort) return;
-
-    const fill = isSched ? colAccent : isShort ? colGold : colMuted;
-    const r = scope === 'poland' ? (isSched ? 7 : 5) : (isSched ? 9 : 7);
+    const isPicked = appState.shortlist.includes(p.id);
+    const fill = isPicked ? colGold : colAccent;
+    const radius = scope === 'poland' ? (isPicked ? 7 : 5) : (isPicked ? 9 : 7);
     L.circleMarker([p.lat, p.lng], {
-      radius: r, color: colText, weight: 1.5, fillColor: fill, fillOpacity: 0.95
-    }).bindPopup(`
-      <div style="font-family:Plus Jakarta Sans,sans-serif;min-width:180px">
-        <strong>${esc(p.name)}</strong><br>
-        <span style="color:#666">${esc(p.city)} · ${esc(p.cat)}</span><br>
-        <span style="color:#666">${esc(p.hours)} · ${p.cost} zł</span>
-        <p style="margin:6px 0">${esc(p.desc)}</p>
-        <small style="color:#666">Source: ${esc(p.src)}</small><br>
-        <a href="${googleMapsUrl(p)}" target="_blank" rel="noopener">Open coordinates in Google Maps ↗</a>
-      </div>`).addTo(pinLayer);
+      radius, color: colText, weight: 1.5, fillColor: fill, fillOpacity: 0.95
+    }).bindPopup(`<div style="font-family:Plus Jakarta Sans,sans-serif;min-width:180px">
+      <strong>${esc(p.name)}</strong><br>
+      <span style="color:#666">${esc(p.city)} · ${esc(p.cat)}</span><br>
+      <span style="color:#666">${esc(p.hours)} · ${p.cost} zł</span>
+      <p style="margin:6px 0">${esc(p.desc)}</p>
+      <small style="color:#666">Guidebook source: ${esc(p.src)}</small><br>
+      <a href="${googleMapsUrl(p)}" target="_blank" rel="noopener">Open coordinates in Google Maps ↗</a>
+    </div>`).addTo(pinLayer);
     pinned.push([p.lat, p.lng]);
   });
 
-  renderGuidebookPins(selectedDay, scope);
+  renderOnlinePickPins(selectedDay, scope);
   if (fit) fitMap(scope, pinned, Boolean(selectedDay));
 }
 
@@ -1353,7 +1440,7 @@ function focusGuideFeature(id) {
   const city = GUIDE_CITIES[feature[2]];
   $('#map-scope').value = city;
   $('#map-filter').value = 'All';
-  $('#map-guidebook-toggle').checked = true;
+  $('#map-online-toggle').checked = true;
   switchView('map');
   setTimeout(() => {
     map.setView([feature[5], feature[6]], 16);
@@ -1386,7 +1473,10 @@ function switchView(name) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === name));
   if (name === 'overview') renderOverview();
   if (name === 'itinerary') renderItinerary();
-  if (name === 'library') renderPlaces();
+  if (name === 'library') {
+    renderPlaces();
+    if ($('#guide-directory').open) initGuideDirectory();
+  }
   if (name === 'map') {
     ensureMap();
     setTimeout(() => { map.invalidateSize(); renderMap(true); }, 60);
@@ -1475,13 +1565,18 @@ async function addPlaceTo(placeId, dayId) {
   toast(`Added to ${day.dateLabel}`);
 }
 
-async function toggleShortlist(placeId) {
+async function toggleShortlist(placeId, control) {
   const p = RESEARCH_PLACES.find(x => x.id === placeId);
+  const feature = /^F\d{6}$/.test(placeId) ? (guideFeatureById?.get(placeId) || getGuidebookFeatures().find(x => x[0] === placeId)) : null;
+  if (!p && !feature) return;
+  const name = p?.name || feature[1];
   const i = appState.shortlist.indexOf(placeId);
-  if (i === -1) { appState.shortlist.push(placeId); await saveState(`Shortlisted "${p.name}".`); }
-  else { appState.shortlist.splice(i, 1); await saveState(`Removed "${p.name}" from shortlist.`); }
+  if (i === -1) { appState.shortlist.push(placeId); await saveState(`Picked "${name}" for the trip.`); }
+  else { appState.shortlist.splice(i, 1); await saveState(`Removed "${name}" from trip picks.`); }
+  if (control?.matches('input[type="checkbox"]')) control.nextElementSibling.textContent = i === -1 ? 'Picked for trip' : 'Pick for trip';
   renderPlaces();
   renderOverview();
+  if (map) renderMap(false);
 }
 
 async function resolveConflict(choice) {
@@ -1554,6 +1649,7 @@ function handleReset(btn) {
     renderOverview();
     renderItinerary();
     renderPlaces();
+    if (guideSearchIndex) renderGuideDirectory(false);
     if (map) renderMap(true);
     toast('Planner reset');
   });
@@ -1585,7 +1681,7 @@ document.addEventListener('click', e => {
     case 'task-del': return deleteTask(d.id);
     case 'act-move': return moveAct(d.day, d.id, Number(d.dir));
     case 'act-remove': return removeAct(d.day, d.id);
-    case 'short': return toggleShortlist(d.id);
+    case 'short': return toggleShortlist(d.id, el);
     case 'add-place': return addPlaceTo(d.id, $(`#sel-${d.id}`).value);
     case 'fit': return renderMap(true);
   }
@@ -1683,14 +1779,18 @@ $('#map-filter').addEventListener('change', () => {
   const isDay = appState.days.some(d => d.id === $('#map-filter').value);
   renderMap(isDay);
 });
-$('#map-guidebook-toggle').addEventListener('change', () => renderMap(false));
+  $('#map-guidebooks-toggle').addEventListener('change', () => renderMap(false));
+  $('#map-online-toggle').addEventListener('change', () => renderMap(false));
 $('#guide-directory').addEventListener('toggle', e => {
-  if (e.currentTarget.open) initGuideDirectory();
+  if (e.currentTarget.open && currentView === 'library') initGuideDirectory();
 });
 ['#guide-q', '#guide-city', '#guide-category', '#guide-source'].forEach(selector => {
   $(selector).addEventListener(selector === '#guide-q' ? 'input' : 'change', () => renderGuideDirectory());
 });
-$('#guide-more').addEventListener('click', () => { guideLimit += 60; renderGuideDirectory(false); });
+$('#guide-prev').addEventListener('click', () => { if (guidePage > 1) { guidePage--; renderGuideDirectory(false); } });
+$('#guide-next').addEventListener('click', () => {
+  if (guidePage < Math.ceil(guideMatches.length / GUIDE_PAGE_SIZE)) { guidePage++; renderGuideDirectory(false); }
+});
 
 // =========================================================================
 // BOOT
@@ -1701,6 +1801,7 @@ $('#guide-more').addEventListener('click', () => { guideLimit += 60; renderGuide
   $('#map-day-options').innerHTML = appState.days.map((d, i) =>
     `<option value="${esc(d.id)}">Day ${i + 1} · ${esc(d.dateLabel)} · ${esc(d.destination)}</option>`
   ).join('');
+  $('#guidebook-pin-count').textContent = `${RESEARCH_PLACES.length} curated pins`;
   $('#theme-btn').textContent = isDark() ? 'Light mode' : 'Dark mode';
   startCountdown();
   renderOverview();
